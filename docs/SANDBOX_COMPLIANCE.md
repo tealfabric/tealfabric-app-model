@@ -10,7 +10,7 @@ Process steps in this app model target the **new sandbox** (`sandbox_mode: new-s
 | `context` | router | `tf.context.set` |
 | `logging` | all handlers | `tf.log` |
 | `data-access` | auth sessions, list/create items, upload metadata | `datapool.query`, `datapool.insert`, `datapool.update` |
-| `file` | list/upload files | `tf.files.list`, `$file_put_contents` |
+| `file` | list execution files | `tf.files.list` |
 | `connector` | integration_status | `integration.executeSync` |
 
 ## Rules followed
@@ -21,6 +21,7 @@ Process steps in this app model target the **new sandbox** (`sandbox_mode: new-s
 - No `child_process`, shell commands, or `process.env` mutation
 - No custom end-user password tables — platform `/auth/login` for credential check only; `jwt.issueWebappAccess` for browser session (`webapp_access` JWT)
 - Return shape matches `spec/v1/step-contract.json`
+- A local file for this execution is `tf.files.write(relativePath, content)`. Do not create it with `api.post` or `tf.api.post` to `/api/v1/documents`. Tenant UTF-8 text uses `file_put_contents`. Tenant binary uses `tf.documents.upload`.
 
 ## Blocked capabilities (not used)
 

@@ -7,10 +7,11 @@
  * 2. Use process_input for previous-step data; prefer tf.* (tf.log, tf.tenantDb, tf.connector, …).
  * 3. Use tf.tenantDb / tf.dataAccess for DB — no raw drivers, no require().
  * 4. tf.api.get / post / put for internal HTTP only — no api.delete; no fetch to arbitrary hosts.
- * 5. files.read / write / list for execution uploads — not getFiles().
+ * 5. Local execution file: tf.files.write(relativePath, content). Do not POST /api/v1/documents for that write.
+ *    tf.files.read / list for the same store. Tenant UTF-8: file_put_contents. Tenant binary: tf.documents.upload.
  * 6. notification.send / dispatch — not createAdminNotification; remove(id) takes a string id.
  * 7. Process-to-process: tf.process.execute(id, input, { async: true }) — prefer over raw execute-process HTTP.
- * 8. Tenant file writes: file_put_contents, mkdir (file capability; $-prefixed aliases exist for migration).
+ * 8. Tenant UTF-8 writes: file_put_contents, mkdir (file capability; $-prefixed aliases exist for migration).
  * 9. Declare required capabilities on the process step (data-access, connector, file, llm, api, …).
  */
 
@@ -66,14 +67,16 @@ const integrationResult = await integration.executeSync("integration_id", {
 //   process_id: process_id,
 // });
 
-// --- Files (when execution has uploads; may be null) ---
+// --- Local file (execution file store; tf.files may be null) ---
+// Write with tf.files.write. Do not POST /api/v1/documents?action=upload.
 let fileCount = 0;
-if (files) {
-  const paths = await files.list();
+if (tf.files) {
+  await tf.files.write("out/note.txt", email);
+  const paths = await tf.files.list();
   fileCount = paths.length;
   for (const path of paths) {
-    const content = await files.read(path);
-    tf.log("debug", "Read upload", { path, size: content.length });
+    const content = await tf.files.read(path);
+    tf.log("debug", "Read execution file", { path, size: content.length });
   }
 }
 

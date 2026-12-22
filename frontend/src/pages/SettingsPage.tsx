@@ -56,6 +56,7 @@ export function SettingsPage() {
         <pre className="overflow-x-auto rounded-md bg-bg-muted p-3 font-mono text-micro text-text-secondary">
 {`# frontend/.env.local
 VITE_BFF_URL=https://dev.tealfabric.io/app-model
+# Public WebApp path for BFF POST URLs. Routes use location.hash.
 VITE_ROUTER_BASENAME=/app-model`}
         </pre>
       </Card>

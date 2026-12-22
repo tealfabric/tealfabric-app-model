@@ -425,7 +425,7 @@ Prefer unprefixed helpers (`file_put_contents`, `mkdir`, …). `$`-prefixed alia
 
 | Function | Description |
 |----------|-------------|
-| `file_put_contents` | Write data to file |
+| `file_put_contents` | Write UTF-8 text into tenant storage |
 | `file_get_contents` | Read file contents |
 | `file_exists` | Check if file exists |
 | `is_dir` | Check if path is directory |
@@ -433,7 +433,7 @@ Prefer unprefixed helpers (`file_put_contents`, `mkdir`, …). `$`-prefixed alia
 | `chmod` | Change file permissions |
 | `scandir` | List directory contents |
 
-For **WebApp uploads**, use `files.read` / `files.write` / `files.list` instead (requires `file` capability).
+A **local file** for this execution uses `tf.files.write` (also `tf.files.read` / `tf.files.list`). Do not `POST /api/v1/documents?action=upload` for that file. Requires the `file` capability.
 
 ### Example Usage
 

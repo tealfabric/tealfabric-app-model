@@ -117,16 +117,23 @@ await notification.send({
 return { success: true, data: { notified: true } };
 ```
 
-### Uploaded files
+### Local file (`tf.files.write`)
+
+Write a file in the execution file store with `tf.files.write`. Do not `POST /api/v1/documents?action=upload` for that file. Tenant UTF-8 text uses `file_put_contents`. Tenant binary uses `tf.documents.upload`.
 
 ```typescript
-if (!files) {
-  return { success: true, data: { files: [], count: 0 } };
+if (!tf.files) {
+  return {
+    success: false,
+    error: { code: "NO_FILES_SERVICE", message: "file context is not available" },
+    data: null,
+  };
 }
-const names = await files.list();
+await tf.files.write("out/report.txt", content);
+const names = await tf.files.list();
 const contents: Record<string, string> = {};
 for (const name of names) {
-  contents[name] = await files.read(name);
+  contents[name] = await tf.files.read(name);
 }
 return { success: true, data: { files: contents, count: names.length } };
 ```

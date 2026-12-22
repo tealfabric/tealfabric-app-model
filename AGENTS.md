@@ -13,7 +13,8 @@ This repository is a **single full-stack app model** for the Tealfabric IO platf
 - **No standalone backend server.** HTTP APIs are Tealfabric **WebApps** bound to **ProcessFlow** router processes.
 - BFF handlers are **TypeScript snippets** in the ProcessFlow sandbox (`new-sandbox`). Use platform APIs only: `api`, `datapool`, `integration`, `tf.*`, `context`, `logging`, `file`, `connector`, …
 - **Do not** use raw `fetch`, Node drivers, `eval`, or `process.env` mutation in snippets. See [docs/SANDBOX_COMPLIANCE.md](docs/SANDBOX_COMPLIANCE.md) and [docs/processflow/PROCESSFLOW_SANDBOX_AND_API_RESTRICTIONS.md](docs/processflow/PROCESSFLOW_SANDBOX_AND_API_RESTRICTIONS.md).
-- Frontends are **static SPAs** published to tenant CDN and loaded by shell WebApps. Keep Vite `base: './'` and router basenames aligned with [backend/tenants/_template/WEBAPP.md](backend/tenants/_template/WEBAPP.md).
+- **Local files** use `tf.files.write(relativePath, content)` (`files` / `tf.files`, `file` capability). That is the execution file store. Do not write a local file with `POST /api/v1/documents?action=upload` or `tf.api.post` to that URL. Tenant UTF-8 text uses `file_put_contents`. Tenant binary uses `tf.documents.upload` (the helper, not the documents HTTP endpoint). See [docs/processflow/Code_Snippets/File_Operations.md](docs/processflow/Code_Snippets/File_Operations.md).
+- Frontends are **static SPAs** published to tenant CDN and loaded by shell WebApps. Keep Vite `base: './'`. Shell WebApps use `document_mode: stored_document`, so client routes live in `location.hash`. See [backend/WEBAPP.md](backend/WEBAPP.md).
 
 ## Shared BFF conventions
 

@@ -63,7 +63,7 @@ When **present** (including `[]`): that list is used exactly.
 | `logging` | `tf.log` |
 | `data-access` | `tf.dataAccess.*`, `tenantDb` query helpers |
 | `connector` | `tf.connector.execute`, `integration.executeSync` / async helpers |
-| `file` | `files.read` / `files.write` / `files.list`, tenant `file_*` helpers (`$`-prefixed aliases for migration) |
+| `file` | Local file: `tf.files.write` / `read` / `list`. Tenant UTF-8: `file_*` helpers (`$`-prefixed aliases for migration) |
 | `keystore` | Keystore object (when `process_id` set) |
 | `api` | Internal HTTP `api` / `process` / `operations` / datapool / email / notification / OCR / image (needs auth context) |
 | `llm` | Mediated LLM surface (`callLLM` / `complete`; `chat` blocked) |
@@ -151,14 +151,14 @@ Internal URLs only. External systems: `tf.connector` / `tf.integration`.
 
 | Method | Supported |
 |--------|-----------|
+| `write(relativePath, content)` | Yes — local file in the execution file store. Do not `POST /api/v1/documents` for this |
 | `read(relativePath)` | Yes |
-| `write(relativePath, content)` | Yes |
 | `list()` | Yes |
-| `getFiles()`, `getFile()`, `readFile()`, `getFileInfo()`, `uploadToExternal()` | **No** — use `files.read` / `files.write` / `files.list` |
+| `getFiles()`, `getFile()`, `readFile()`, `getFileInfo()`, `uploadToExternal()` | **No** — use `tf.files.write` / `tf.files.read` / `tf.files.list` |
 
-Requires capability **`file`**. Service may be `null` when no execution upload context.
+Requires capability **`file`**. Service may be `null` when file context is missing.
 
-Tenantdata helpers: prefer unprefixed **`file_*`** names (`file_put_contents`, `mkdir`, …); `$`-prefixed aliases exist for migration (see [Code_Snippets/File_Operations.md](Code_Snippets/File_Operations.md)).
+Tenantdata UTF-8 helpers: prefer unprefixed **`file_*`** names (`file_put_contents`, `mkdir`, …); `$`-prefixed aliases exist for migration. Tenant binary uses `tf.documents.upload` (the helper, not the documents HTTP endpoint). See [Code_Snippets/File_Operations.md](Code_Snippets/File_Operations.md).
 
 ### Notification (`notification`)
 

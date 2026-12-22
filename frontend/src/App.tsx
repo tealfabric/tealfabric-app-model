@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./lib/auth/AuthContext";
 import { AuthGuard } from "./components/AuthGuard";
 import { AppLayout } from "./components/AppLayout";
@@ -8,14 +8,11 @@ import { ItemsPage } from "./pages/ItemsPage";
 import { FilesPage } from "./pages/FilesPage";
 import { IntegrationsPage } from "./pages/IntegrationsPage";
 import { SettingsPage } from "./pages/SettingsPage";
-import { resolveRouterBasename } from "./lib/api/bffConfig";
-
-const BASENAME = resolveRouterBasename("/app-model");
 
 export function App() {
   return (
     <AuthProvider>
-      <BrowserRouter basename={BASENAME}>
+      <HashRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route
@@ -33,7 +30,7 @@ export function App() {
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </BrowserRouter>
+      </HashRouter>
     </AuthProvider>
   );
 }

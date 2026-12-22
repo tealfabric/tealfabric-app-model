@@ -1,9 +1,9 @@
 /**
- * upload_file — write a stub metadata record for an uploaded file.
- * Capabilities: file, data-access, logging
+ * upload_file — store binary bytes in tenant storage and record metadata.
+ * Capabilities: api, data-access, logging
  *
- * Prototype: accepts base64 content in payload; writes to tenant storage.
- * Real apps should use platform document upload APIs or multipart handling.
+ * Writes with tf.documents.upload. Pass process_input.tenant_id to store the
+ * file in a linked sibling workspace when this step runs in the owner workspace.
  */
 
 const session = await requirePlatformBearer();
@@ -22,22 +22,23 @@ if (!contentBase64) {
 }
 
 const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, "_");
-const storagePath = `${FILES_PREFIX}/${safeName}`;
+const siblingTenantId = String(process_input.tenant_id ?? "").trim();
 
 try {
-  let written = false;
-  if (typeof $file_put_contents === "function") {
-    const binary = atob(contentBase64);
-    await $file_put_contents(storagePath, binary);
-    written = true;
-  }
+  const uploaded = await tf.documents.upload({
+    destination_path: FILES_PREFIX,
+    filename: safeName,
+    content_base64: contentBase64,
+    ...(siblingTenantId ? { tenant_id: siblingTenantId } : {}),
+  });
+  const storagePath = String(uploaded.path ?? `${FILES_PREFIX}/${safeName}`);
 
   const meta = {
     filename: safeName,
     storage_path: storagePath,
     uploaded_by: String(session.user.user_id ?? session.user.id ?? ""),
     uploaded_at: tf.utils.nowIso(),
-    size_bytes: contentBase64.length,
+    size_bytes: Number(uploaded.bytes ?? 0),
   };
 
   if (typeof datapool !== "undefined" && datapool?.insert) {
@@ -60,10 +61,9 @@ try {
     success: true,
     data: {
       file: meta,
-      written,
-      _prototype: !written,
+      written: true,
     },
-    message: written ? "File uploaded" : "File metadata recorded (storage stub)",
+    message: "File uploaded",
   };
 } catch (e) {
   const message = e instanceof Error ? e.message : String(e);

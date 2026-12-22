@@ -70,13 +70,13 @@ Response envelope:
 
 Never embed `X-API-Key` in CDN JavaScript.
 
-BFF calls POST `{ action, payload }` to the **WebApp shell URL** (basename / first path segment), never to nested SPA routes such as `/login`.
+BFF calls POST `{ action, payload }` to the **WebApp shell URL** (public path / first path segment), never to a hash route such as `#/login`. After a stored-document subpath GET, the runtime redirects to that public root and the SPA reads the view from `location.hash`.
 
 ## UI delivery
 
 1. `npm run build` → `frontend/dist/`
 2. Upload to `CDN/app-model/` via documents API
-3. WebApp shell (`WEBAPP.md`) fetches `index.html` and rewrites asset URLs
+3. WebApp shell (`WEBAPP.md`) fetches `index.html` and rewrites asset URLs. The SPA then reads the route from `location.hash`
 4. Deploy sets `custom_security_policy` so CDN `connect-src` / `script-src` / `style-src` are allowed
 
 ## Handler processes

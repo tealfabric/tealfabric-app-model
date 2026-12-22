@@ -160,11 +160,12 @@ These root globals are copied onto `tf` when available (for example `tf.tenantDb
 | `email` | `tf.email` | `api` | `send` |
 | `notification` | `tf.notification` | `api` | `send`, `dispatch`, `update`, `remove(id)` |
 | `jwt` | `tf.jwt` | — | `decodePayload`, `verify`, `issueWebappAccess` |
-| `files` | `tf.files` | `file` | Execution-scoped file service; `null` when disabled |
+| `files` | `tf.files` | `file` | Execution file store. Local write is `tf.files.write`; `null` when disabled |
 | `keystore` | `tf.keystore` | `keystore` | Process-scoped secrets; `null` when disabled |
 | `pdfOcr` / `imageOcr` | `tf.pdfOcr` / `tf.imageOcr` | `api` | `extractText` |
 | `image` | `tf.image` | `api` | `thumbnail(...)` |
 | `documentReview` | `tf.documentReview` | `api` | `createReviewFromProcessFlow` |
+| `documents` | `tf.documents` | `api` | Binary tenant bytes via `read` and `upload`. Not the local file store |
 | `db` | `tf.db` | `data-access` | **`/root` tenant only** — raw MySQL handle |
 
 ### `tf.process.execute`
@@ -268,12 +269,43 @@ return { success: true, data: { summary: out.data?.text ?? out.text } };
 
 ### `tf.files` and tenant file helpers
 
-When the `file` capability is enabled:
+When the `file` capability is enabled, pick the store before you write. Names match [Process environment variables](https://tealfabric.io/docs/02_automations-and-processflow/13_process-environment-variables).
 
-- **`files` / `tf.files`** (execution-scoped uploads): `read(relativePath)`, `write(relativePath, content)`, `list()`
-- **Tenant helpers** (tenantdata): prefer unprefixed injected functions — `file_get_contents`, `file_put_contents`, `mkdir`, `read`, `write`, `glob`, stream helpers, etc. `$`-prefixed aliases exist for migration.
+| Store | Write |
+|-------|-------|
+| **Local file** for this execution (execution file store) | `await tf.files.write(relativePath, content)` |
+| **Tenant storage, UTF-8 text** | `await file_put_contents(path, content)` |
+| **Tenant storage, binary** | `await tf.documents.upload({ destination_path, filename, content \| content_base64 })` |
+
+A local file is the execution file store (`files` / `tf.files`: `read`, `write`, `list`). Write it with `tf.files.write`. Do not write it with `tf.api.post("/api/v1/documents?action=upload", …)` or any other documents HTTP call. `tf.files` may be `null` when the file capability is off.
+
+Tenant helpers (tenantdata) are unprefixed injected functions — `file_get_contents`, `file_put_contents`, `mkdir`, `read`, `write`, `glob`, stream helpers, and related names. `$`-prefixed aliases exist for migration. They write UTF-8 text in the running workspace. They are not the local file store.
+
+`tf.documents.read` and `tf.documents.upload` are for binary bytes in tenant storage (requires `api`). Call those helpers. Do not `GET` or `POST /api/v1/documents` from the snippet. Optional `tenant_id` selects a linked sibling workspace. Decoded size is capped at 12 MiB.
+
+```typescript
+if (!tf.files) {
+  return { success: false, error: { code: "NO_FILES_SERVICE", message: "file context is not available" } };
+}
+await tf.files.write(`out/${process_execution_id}.txt`, content);
+```
 
 Paths must stay tenant-relative. Reject directory traversal (`..`, absolute paths outside tenant storage).
+
+```typescript
+const font = await tf.documents.read({
+  file_path: "rooli-golden/cdn/assets/font.woff2",
+});
+```
+
+```typescript
+const uploaded = await tf.documents.upload({
+  destination_path: "CDN/app",
+  filename: "logo.png",
+  content_base64: String(process_input.content_base64 ?? ""),
+  tenant_id: String(process_input.tenant_id ?? "").trim() || undefined,
+});
+```
 
 ### `/root` only: `process_db` and `tf.db`
 

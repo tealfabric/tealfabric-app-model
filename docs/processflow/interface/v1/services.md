@@ -175,19 +175,32 @@ Legacy methods **`createNotification`**, **`createSystemNotification`**, **`crea
 
 Requires **`file`** capability. May be **`null`** when capability is off or no execution context.
 
+This is the execution file store. **Write a local file with `tf.files.write(relativePath, content)`.** Do not write that file with `tf.api.post` to `POST /api/v1/documents?action=upload`.
+
 | Method | Description |
 |--------|-------------|
-| `read(relativePath)` | Read execution-scoped file content |
-| `write(relativePath, content)` | Write execution-scoped file |
+| `write(relativePath, content)` | Write a local file in the execution file store |
+| `read(relativePath)` | Read a file from the execution file store |
 | `list()` | List execution-scoped relative paths |
 
 **Tenant storage** (tenantdata) uses injected **functions**, not `files.*`. When `file` is enabled, prefer unprefixed helpers; `$`-prefixed aliases exist for migration:
 
-- `file_get_contents`, `file_put_contents`
+- `file_get_contents`, `file_put_contents` — UTF-8 text in tenant storage
 - `mkdir`, `file_exists`, `read`, `write`
 - `glob`, `fopen` / `fread` / `fwrite` / `fclose`, and related path utilities
 
 Legacy **`getFiles()`**, **`getFile()`**, **`readFile()`**, **`uploadToExternal()`** are removed — do not use in new snippets.
+
+Tenant helpers read and write UTF-8 text in the running workspace. Binary bytes in tenant storage use **`documents.read` / `tf.documents.read`** and **`documents.upload` / `tf.documents.upload`** (requires **`api`**). Call those helpers. Do not issue the documents HTTP request from the snippet.
+
+`read({ file_path, tenant_id? })` returns `content` as a `Buffer`, plus `content_base64`, `path`, and `bytes`. The decoded size cap is 12 MiB.
+
+| Upload field | Description |
+|-------|-------------|
+| `destination_path` | Parent directory under tenant storage |
+| `filename` | Single file name, not a path |
+| `content` or `content_base64` | File bytes. One of the two. Decoded size cap is 12 MiB |
+| `tenant_id` | Optional linked sibling workspace when the step runs in the owner workspace |
 
 ---
 
@@ -223,6 +236,8 @@ Requires **`api`** capability.
 | `imageOcr` / `tf.imageOcr` | `extractText(filePath, options?)` | Extract text from image in tenant storage |
 | `image` / `tf.image` | `thumbnail({ source_path, dest_path, width, height, fit?, quality? })` | Write JPEG thumbnail into tenant storage |
 | `documentReview` / `tf.documentReview` | `createReviewFromProcessFlow(payload)` | Start document review workflow |
+| `documents` / `tf.documents` | `read({ file_path, tenant_id? })` | Read original file bytes. `content` is a `Buffer` |
+| `documents` / `tf.documents` | `upload({ destination_path, filename, content_base64 \| content, tenant_id? })` | Write binary bytes into tenant storage. Call the helper. A local execution file is `tf.files.write` |
 
 Paths must be tenant-relative (for example `platforms/25/receipts/invoice.pdf`).
 

@@ -49,8 +49,9 @@ In the platform admin UI (or API), create a user with:
 
 1. Open `https://<platform>/app-model`
 2. Sign in with the test user (JWT stored in browser storage)
-3. Visit Items, Files, Integrations pages
-4. Confirm BFF health on Home
+3. Visit Items, Files, Integrations pages. The address bar uses hash routes such as `/app-model#/items`
+4. Open `/app-model/items` directly and confirm the runtime redirects to `/app-model#/items` and the Items page loads
+5. Confirm BFF health on Home
 
 ## WebApp configuration
 
@@ -58,6 +59,7 @@ In the platform admin UI (or API), create a user with:
 |-------|-------|
 | Name | `app-model` |
 | Public URI | `/app-model` |
+| `document_mode` | `stored_document` |
 | Process | `app-model-router` |
 | CSP | Deploy sets `custom_security_policy` for CDN |
 | `webapp_user_id` | Platform user for execution impersonation |

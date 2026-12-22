@@ -4,6 +4,8 @@ Guides for authoring ProcessFlow code snippets used by this App Model (and any T
 
 **Language policy:** TypeScript preferred, JavaScript supported.
 
+**Local files:** write with `tf.files.write(relativePath, content)`. Do not `POST /api/v1/documents?action=upload` for that file. See [Code_Snippets/File_Operations.md](Code_Snippets/File_Operations.md).
+
 ## How this fits the App Model
 
 - **Production BFF** for the demo app lives under `backend/tenants/_template/snippets/`.

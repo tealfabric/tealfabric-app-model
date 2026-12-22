@@ -66,12 +66,13 @@ Prefer **`tf.context.get/set`** for structured reads/writes beyond `process_inpu
 | `email` / `tf.email` | Email `send` |
 | `notification` / `tf.notification` | `send`, `dispatch`, `update`, `remove(id)` |
 | `jwt` / `tf.jwt` | `decodePayload`, `verify`, `issueWebappAccess` |
-| `files` / `tf.files` | Execution-scoped `read`, `write`, `list`; may be null |
+| `files` / `tf.files` | Execution file store. Write a local file with `tf.files.write(relativePath, content)`. Also `read` and `list`. May be null. Do not `POST /api/v1/documents` for this |
 | `keystore` / `tf.keystore` | Process secrets; may be null |
 | `pdfOcr` / `tf.pdfOcr` | PDF text extraction |
 | `imageOcr` / `tf.imageOcr` | Image text extraction |
 | `image` / `tf.image` | `thumbnail(...)` |
 | `documentReview` / `tf.documentReview` | Document review workflows |
+| `documents` / `tf.documents` | Binary `read` and `upload` (`api`). `read` returns a `Buffer` on `content` |
 
 ---
 
@@ -107,7 +108,9 @@ When the **`file`** capability is enabled, these **functions** are injected (not
 
 `file_get_contents`, `file_put_contents`, `file_exists`, `mkdir`, `read`, `write`, `unlink`, `copy`, `rename`, `glob`, `fopen`, `fread`, `fwrite`, `fclose`, and related helpers.
 
-Paths must stay inside tenant storage boundaries. Do not confuse these with **`files` / `tf.files`**, which are **execution-scoped uploads** only.
+Paths must stay inside tenant storage boundaries. These helpers are tenant storage. A local file for this execution is **`tf.files.write`**.
+
+Those helpers read and write UTF-8 text. Binary bytes in tenant storage use **`tf.documents.read`** and **`tf.documents.upload`**. Call the helpers. Do not `POST /api/v1/documents?action=upload` from the snippet to create a local file. Optional `tenant_id` selects a linked sibling workspace.
 
 ---
 

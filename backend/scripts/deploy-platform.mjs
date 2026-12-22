@@ -286,6 +286,7 @@ async function main() {
     // SPA uses Authorization: Bearer webapp_access JWTs (not HttpOnly cookie rewrite).
     auth_transport: "bearer",
     auth_require: false,
+    document_mode: "stored_document",
   };
   if (WEBAPP_USER_ID) webappPayload.webapp_user_id = WEBAPP_USER_ID;
 

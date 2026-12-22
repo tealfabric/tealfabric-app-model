@@ -1,35 +1,50 @@
-# File Upload & Download
+# File operations
 
 **TypeScript preferred** — see [../PROCESSFLOW_RUNTIME_COMPATIBILITY_MATRIX.md](../PROCESSFLOW_RUNTIME_COMPATIBILITY_MATRIX.md).
 
-This guide covers file operations in ProcessFlow snippets.
+Names match [Process environment variables](https://tealfabric.io/docs/02_automations-and-processflow/13_process-environment-variables): `files` / `tf.files` is execution-scoped file I/O (`read`, `write`, `list`).
+
+## Which call writes the file
+
+Three stores. Use the call for the store you mean.
+
+| Store | Write | Read |
+|-------|-------|------|
+| **Local file** for this execution (execution file store) | `await tf.files.write(relativePath, content)` | `tf.files.read`, `tf.files.list` |
+| **Tenant storage, UTF-8 text** (`tenantdata`) | `await file_put_contents(path, content)` | `file_get_contents`, `read` |
+| **Tenant storage, binary** (images and other non-text) | `await tf.documents.upload({ destination_path, filename, content \| content_base64 })` | `tf.documents.read` |
+
+A local file is the execution file store. Write it with `tf.files.write`. Leave `POST /api/v1/documents?action=upload` alone: do not call it with `tf.api.post`, `api.post`, or any other HTTP client. That documents endpoint is not the local file store. `tf.documents.upload` is only the binary tenant-storage helper, and snippets call the helper rather than the HTTP endpoint.
+
+`files.write` is the same method as `tf.files.write` (root alias). Prefer `tf.files` in new snippets. Legacy `getFiles()` / `uploadToExternal()` are not on the current runtime.
 
 ## TypeScript / JavaScript (`new-sandbox`)
 
-### WebApp uploads (`files` service)
+### Local file (`tf.files.write`)
 
-For WebApp uploads, use the **`files`** service (requires `file` capability):
+Requires the `file` capability. `tf.files` (and `files`) is `null` when that capability is off or the execution has no file context.
 
 ```typescript
-if (!files) {
-  return { success: true, data: { count: 0 } };
+if (!tf.files) {
+  return {
+    success: false,
+    error: { code: "NO_FILES_SERVICE", message: "file context is not available" },
+  };
 }
-const paths = await files.list();
-const content = await files.read(paths[0]);
-await files.write("out/copy.txt", content);
-return { success: true, data: { path: paths[0], size: content.length } };
+await tf.files.write("out/report.txt", content);
+const paths = await tf.files.list();
+const saved = await tf.files.read("out/report.txt");
+return { success: true, data: { paths, size: saved.length } };
 ```
-
-Use `files.read` / `files.write` / `files.list` for execution-scoped uploads. Legacy `getFiles()` / `uploadToExternal()` are **not** on backend-next. See [../PROCESSFLOW_RUNTIME_COMPATIBILITY_MATRIX.md](../PROCESSFLOW_RUNTIME_COMPATIBILITY_MATRIX.md).
 
 ### Tenant-scoped storage (`file_*` helpers)
 
-For reads and writes under `storage/tenantdata/<tenant_id>/`, the platform injects tenant file helpers as unprefixed globals (no `import`). Prefer these TypeScript-style names in new code. `$`-prefixed aliases (e.g. `$file_put_contents`) still exist for migration.
+For UTF-8 reads and writes under `storage/tenantdata/<tenant_id>/`, the platform injects tenant file helpers as unprefixed globals (no `import`). Prefer these TypeScript-style names in new code. `$`-prefixed aliases (e.g. `$file_put_contents`) still exist for migration. These helpers are not a substitute for `tf.files.write`.
 
 | Helper | Description |
 |--------|-------------|
-| `file_put_contents(path, content)` | Write content to file |
-| `file_get_contents(path)` | Read file content |
+| `file_put_contents(path, content)` | Write UTF-8 text to a tenant file |
+| `file_get_contents(path)` | Read UTF-8 text |
 | `mkdir(path, mode?, recursive?)` | Create directory |
 | `file_exists(path)` | Check if file exists |
 | `is_dir(path)` | Check if path is directory |
@@ -43,13 +58,39 @@ For reads and writes under `storage/tenantdata/<tenant_id>/`, the platform injec
 | `filemtime(path)` | Get modification time |
 | `read` / `write` | Convenience aliases for get/put |
 
-Examples below use the unprefixed names.
+Examples below use the unprefixed names. Those helpers write UTF-8 text in the workspace that is running the step.
+
+### Binary tenant bytes (`tf.documents.read` and `tf.documents.upload`)
+
+Use these only for binary bytes in tenant storage. A local text file stays on `tf.files.write`.
+
+`tf.documents.read` returns the original bytes of a tenant file (requires the `api` capability). `content` is a `Buffer`. `content_base64` is the same bytes. Files larger than 12 MiB are rejected. `read`, `file_get_contents`, and `fread` still return UTF-8 text. Call the helper. Do not `GET /api/v1/documents` from the snippet.
+
+```typescript
+const font = await tf.documents.read({
+  file_path: "rooli-golden/cdn/assets/font.woff2",
+});
+```
+
+`tf.documents.upload` writes images and other binary bytes into tenant storage (requires the `api` capability). Call the helper. Do not `POST /api/v1/documents?action=upload` yourself. `filename` is a single file name. `destination_path` is the parent directory. Decoded size is capped at 12 MiB. Pass `tenant_id` to store the file in a linked sibling workspace when the step runs in the owner workspace.
+
+```typescript
+const uploaded = await tf.documents.upload({
+  destination_path: "CDN/app",
+  filename: "logo.png",
+  content_base64: String(process_input.content_base64 ?? ""),
+  tenant_id: String(process_input.tenant_id ?? "").trim() || undefined,
+});
+return { success: true, data: { path: uploaded.path, bytes: uploaded.bytes } };
+```
+
+`file_put_contents` and `$file_put_contents` store the string as UTF-8, which changes binary bytes.
 
 **Error format:** The step contract ([interface v1](../interface/v1/error-format.md)) requires errors to be an object with `code` and `message` (and optional `details`). Examples below use this structure.
 
 ## Overview
 
-ProcessFlow provides tenant-scoped file operations through injected globals. These functions automatically handle path validation and ensure files are stored within the tenant's directory.
+ProcessFlow provides tenant-scoped file operations through injected globals. These functions automatically handle path validation and ensure files are stored within the tenant's directory. Local execution files use `tf.files.write` instead.
 
 ```
 ┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
@@ -62,15 +103,17 @@ ProcessFlow provides tenant-scoped file operations through injected globals. The
 
 | ✅ Correct | ❌ Incorrect |
 |-----------|-------------|
-| `await file_put_contents(...)` | `fs.writeFileSync(...)` |
+| `await tf.files.write(path, content)` for a local execution file | `tf.api.post("/api/v1/documents?action=upload", …)` |
+| `await file_put_contents(...)` for tenant UTF-8 text | `fs.writeFileSync(...)` |
+| `await tf.documents.upload({...})` for tenant binary | `POST /api/v1/documents?action=upload` from the snippet |
 | `await mkdir(...)` | Node `fs.mkdir(...)` |
-| `await files.read(path)` (uploads) | `getFiles()` |
+| `await tf.files.read(path)` (execution file store) | `getFiles()` |
 
 ---
 
-## Example 1: Write File
+## Example 1: Write UTF-8 text to tenant storage
 
-Write content to a tenant file:
+Write text into tenant storage with `file_put_contents`. A local execution file uses `tf.files.write` (see above), not this helper and not the documents API.
 
 ```typescript
 const filename = String(process_input.result?.filename ?? "");

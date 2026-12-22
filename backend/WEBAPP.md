@@ -1,15 +1,16 @@
 # app-model WebApp Definition
 
-Create this webapp in the TealFabric platform to load the App Model Vite + React SPA from the CDN **while keeping the webapp URL visible** (no redirect).
+Create this webapp in the TealFabric platform to load the App Model Vite + React SPA from the CDN. This shell uses `document_mode: stored_document`. A subpath GET redirects to the public WebApp root and puts the original suffix in the hash.
 
 ## How It Works
 
-1. User visits the webapp URL (e.g. `https://dev.tealfabric.io/app-model`)
-2. The webapp page loads and fetches the app HTML from the CDN
-3. The React app (HTML, CSS, JS) is injected into the page
-4. All JS/CSS assets load from the CDN (via Vite `base`)
-5. The URL stays as the webapp URL; navigation happens client-side
-6. **No RSC fetches** – pure client-side routing, no server requests during navigation
+1. User visits a webapp URL such as `https://dev.tealfabric.io/app-model` or `https://dev.tealfabric.io/app-model/items`
+2. For `document_mode: stored_document`, a subpath GET such as `/app-model/items` returns `302` to `/app-model#/items`
+3. The stored shell loads on the public root and fetches the app HTML from the CDN
+4. The React app (HTML, CSS, JS) is injected into the page. The hash stays on the URL during that load
+5. App startup reads `location.hash` (`#/items` → `/items`) and `HashRouter` renders that route
+6. All JS/CSS assets load from the CDN (via Vite `base`)
+7. Later navigation writes hash URLs such as `#/items`. **No RSC fetches**
 
 ## Authentication
 
@@ -23,7 +24,8 @@ Do **not** embed API keys in CDN JavaScript.
 |-------|-------|
 | **Name** | app-model |
 | **Description** | App Model reference app — full-featured prototype leveraging ProcessFlow, DataPool, integrations, and storage. |
-| **Public URI path** | `/app-model` (recommended for SPA routing) |
+| **Public URI path** | `/app-model` |
+| **document_mode** | `stored_document` |
 | **Process** | `app-model-router` (action-based BFF) |
 
 ## Page Content (HTML)
@@ -133,14 +135,17 @@ Set this on create/update via deploy script or platform API, then **publish** th
 ## Build Configuration
 
 - `base`: `./` so asset URLs are relative and can be rewritten to CDN by the webapp loader
-- React Router `basename`: `/app-model` so routes align with the webapp URL
+- React Router `HashRouter`: routes live in `location.hash`
+- `VITE_ROUTER_BASENAME=/app-model` remains the public WebApp path used for BFF POST URLs. It is not a `HashRouter` basename
 
 ## SPA Routing
 
-Set **Public URI path** to `/app-model` so that:
+Set **Public URI path** to `/app-model`. The published WebApp uses `document_mode: stored_document`.
 
-- `https://dev.tealfabric.io/app-model` → home
-- `https://dev.tealfabric.io/app-model/items` → items
-- etc.
+| Browser request | After runtime redirect | App route from hash |
+|-----------------|------------------------|---------------------|
+| `https://dev.tealfabric.io/app-model` | same URL | `/` |
+| `https://dev.tealfabric.io/app-model/items` | `https://dev.tealfabric.io/app-model#/items` | `/items` |
+| `https://dev.tealfabric.io/app-model/files` | `https://dev.tealfabric.io/app-model#/files` | `/files` |
 
-The Tealfabric router should serve the webapp for all paths under `/app-model` (prefix match) so client-side navigation works on refresh.
+On load, `captureHashRouteOnLoad` reads the path after `#`. In-app links use hash URLs. BFF POST still targets the public root `/app-model`.

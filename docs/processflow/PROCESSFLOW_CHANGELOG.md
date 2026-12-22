@@ -6,6 +6,7 @@ Repository and content changelog. For **interface** (contract) changes, see `doc
 
 ### Changed
 
+- File docs: a local execution file is `tf.files.write`. Snippets do not `POST /api/v1/documents?action=upload` for that write. Tenant UTF-8 text stays on `file_put_contents`. Tenant binary stays on `tf.documents.upload`.
 - Docs/examples prefer TypeScript naming for tenant file helpers (unprefixed `file_put_contents`, `mkdir`, …); `$`-prefixed aliases noted for migration only.
 
 ## [1.0.4] — 2026-11-02 — platform sandbox sync

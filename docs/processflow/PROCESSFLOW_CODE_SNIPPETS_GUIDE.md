@@ -100,14 +100,14 @@ Prefer **`tf.*`**. Root globals remain for migration. Full contract: [interface/
 | `llm` / `tf.llm` | object | `callLLM` / `complete` (`chat` blocked) |
 | `email` / `tf.email` | object | `send` |
 | `notification` / `tf.notification` | object | `send`, `dispatch`, `update`, `remove(id)` |
-| `files` / `tf.files` | object \| null | Execution uploads: **`read`**, **`write`**, **`list`** |
+| `files` / `tf.files` | object \| null | Execution file store. Write a local file with **`tf.files.write`**. Also **`read`** and **`list`**. Do not `POST /api/v1/documents` for this |
 | `keystore` / `tf.keystore` | object \| null | Process secrets |
 | `jwt` / `tf.jwt` | object | `decodePayload`, `verify`, `issueWebappAccess` |
-| `pdfOcr` / `imageOcr` / `image` / `documentReview` | object | OCR / thumbnail / review (require `api`) |
+| `pdfOcr` / `imageOcr` / `image` / `documentReview` / `documents` | object | OCR / thumbnail / review / binary upload (require `api`) |
 | `tf` | object | Modern SDK namespace (prefer for new steps) |
 | `http_headers` / `request_method` / `request_uri` / `remote_addr` | — | WebApp request metadata |
 
-Tenant storage helpers (when `file` capability is on): prefer `file_put_contents`, `mkdir`, and related unprefixed helpers — separate from `files.*` (execution uploads). `$`-prefixed aliases exist for migration.
+Tenant storage helpers (when `file` capability is on): prefer `file_put_contents`, `mkdir`, and related unprefixed helpers for UTF-8 text under tenantdata. `$`-prefixed aliases exist for migration. A local execution file is `tf.files.write`, not those helpers and not `POST /api/v1/documents?action=upload`. Binary tenant bytes use `tf.documents.read` and `tf.documents.upload` (`api`), including `tenant_id` for a linked sibling workspace. Call the helpers. Do not issue the documents HTTP request from the snippet.
 
 ### Example Usage
 
@@ -678,23 +678,28 @@ For more detailed API usage examples, see the WebApp API Usage Guide in the **pl
 
 ### Files Service Usage
 
-The `files` service provides secure access to files uploaded via WebApp forms. The service is only available when an `execution_id` is set (typically when files are uploaded through a WebApp).
+`files` / `tf.files` is the execution file store (local files for this run, including WebApp uploads). Write a local file with `tf.files.write`. Do not write it by posting to `/api/v1/documents?action=upload`.
 
-**Note:** The `files` service may be `null` if no files were uploaded or if the process step is not part of a file upload workflow.
+The service may be `null` when the `file` capability is off or the step has no execution file context.
 
 #### Available methods (backend-next)
 
-**List uploads:**
+**Write a local file:**
 ```typescript
-const paths = await files.list();
+await tf.files.write(relativePath, content);
+```
+
+**List files:**
+```typescript
+const paths = await tf.files.list();
 ```
 
 **Read file content:**
 ```typescript
-const content = await files.read(relativePath);
+const content = await tf.files.read(relativePath);
 ```
 
-Requires sandbox capability **`file`** and an execution with uploads. `files` may be **`null`** when no files were uploaded.
+Requires sandbox capability **`file`**. `tf.files` may be **`null`** when file context is missing. `files.write` is the same method.
 
 Legacy methods `getFiles()`, `getFile()`, `readFile()`, `getFileInfo()`, and `uploadToExternal()` are **not** available on the current runtime.
 
@@ -784,9 +789,9 @@ For more detailed file upload documentation, see the WebApp File Upload Guide in
 
 ## Tenant File Operations
 
-Process step code snippets have access to **tenant-scoped** file and directory operations. Prefer unprefixed injected helpers (e.g. `file_get_contents`, `file_put_contents`, `mkdir`, `is_dir`). `$`-prefixed aliases exist for migration.
+Process step code snippets have access to **tenant-scoped** file and directory operations. Prefer unprefixed injected helpers (e.g. `file_get_contents`, `file_put_contents`, `mkdir`, `is_dir`) for UTF-8 text in tenant storage. `$`-prefixed aliases exist for migration. A local execution file is `tf.files.write`, not `file_put_contents` and not `POST /api/v1/documents`.
 
-All operations are scoped to `storage/tenantdata/<tenant_id>/` with automatic path validation to prevent directory traversal.
+All operations are scoped to `storage/tenantdata/<tenant_id>/` with automatic path validation to prevent directory traversal. `read` and `file_put_contents` use UTF-8 text in the running workspace. Binary tenant bytes use `tf.documents.read` and `tf.documents.upload`. See [File Operations](Code_Snippets/File_Operations.md).
 
 **Authoritative reference:** For the full list of available file closures, syntax, and examples, see [File Operations](Code_Snippets/File_Operations.md) in this repo.
 

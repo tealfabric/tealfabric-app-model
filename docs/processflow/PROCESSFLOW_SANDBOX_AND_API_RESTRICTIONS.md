@@ -72,10 +72,12 @@ Reading request environment outside injected context (`http_headers`, `request_m
 
 When the **`file`** capability is enabled:
 
-- **`files.read` / `files.write` / `files.list`** — execution-scoped uploads
-- **Tenant file helpers** — prefer unprefixed names for tenantdata: `file_get_contents`, `file_put_contents`, `read`, `write`, `mkdir`, `glob`, `fopen`, and related helpers (`$`-prefixed aliases exist for migration)
+- **Local file (execution file store):** `tf.files.write(relativePath, content)`, plus `tf.files.read` and `tf.files.list`. This is the write for a file local to the current execution. Do not create it with `tf.api.post` or `api.post` to `POST /api/v1/documents?action=upload`.
+- **Tenant file helpers** — UTF-8 text in tenantdata. Prefer unprefixed names: `file_get_contents`, `file_put_contents`, `read`, `write`, `mkdir`, `glob`, `fopen`, and related helpers (`$`-prefixed aliases exist for migration).
+- **`tf.documents.read`** — original file bytes as a `Buffer` on `content` (requires `api`). Optional `tenant_id` selects a linked sibling workspace. Decoded size cap is 12 MiB. Call the helper. Do not `GET /api/v1/documents` from the snippet.
+- **`tf.documents.upload`** — binary bytes in tenant storage (requires `api`). Optional `tenant_id` selects a linked sibling workspace. Decoded size cap is 12 MiB. Call the helper. Do not `POST /api/v1/documents?action=upload` from the snippet.
 
-Requires capability **`file`**, tenant id, and execution id where applicable. The **`files`** service may be **`null`** if file capability is off. Do not confuse tenant helpers with execution-scoped `files.read` / `write` / `list`.
+Requires capability **`file`**, tenant id, and execution id where applicable. The **`files`** service may be **`null`** if file capability is off. Tenant helpers and `tf.files` are different stores.
 
 Keep file paths tenant-relative; reject directory traversal (`..`, absolute paths outside tenant storage).
 

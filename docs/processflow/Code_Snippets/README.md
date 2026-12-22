@@ -15,8 +15,8 @@ When authoring steps:
 2. Prefer `tf.*` over root globals.
 3. Use `api.get` / `api.post` / `api.put` (no `api.delete`). Prefer `tf.api` in new code.
 4. Prefer `tf.process.execute` for process-to-process calls.
-5. Use `files.read` / `files.write` / `files.list` for execution uploads.
-6. Tenant file helpers: prefer unprefixed names (`file_put_contents`, `mkdir`, …); `$`-prefixed aliases exist for migration.
+5. Write a local execution file with `tf.files.write`. Do not `POST /api/v1/documents?action=upload` for that file. `tf.files.read` / `tf.files.list` read the same store.
+6. Tenant UTF-8 text: unprefixed helpers (`file_put_contents`, `mkdir`, …); `$`-prefixed aliases exist for migration. Tenant binary: `tf.documents.upload` (the helper, not the documents HTTP endpoint).
 7. Prefer structured error objects: `{ code, message }` with `success: false` and `data: null`.
 8. Use `notification.send` / `dispatch` (not `createAdminNotification`).
 9. Start from [../../reference/cursor-process-step-code-snippet_prototype.ts](../../reference/cursor-process-step-code-snippet_prototype.ts).
@@ -32,7 +32,7 @@ When authoring steps:
 | [Date_Time_Operations.md](Date_Time_Operations.md) | Date, Intl, timestamps |
 | [Email_MIME_Parsing.md](Email_MIME_Parsing.md) | inline MIME parsing (no external libs) |
 | [Email_Sending.md](Email_Sending.md) | `email.send`, HTML templates |
-| [File_Operations.md](File_Operations.md) | uploads + tenantdata files |
+| [File_Operations.md](File_Operations.md) | local `tf.files.write`, tenant text, tenant binary |
 | [Integration_Connectors.md](Integration_Connectors.md) | `integration.executeSync` |
 | [JSON_XML_CSV_Parsing.md](JSON_XML_CSV_Parsing.md) | parse structured data |
 | [LLM_Integration.md](LLM_Integration.md) | `tf.llm.callLLM` / `complete` |

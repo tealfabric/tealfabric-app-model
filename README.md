@@ -9,7 +9,7 @@ Use this repository when you need both UI and backend processes. For **ProcessFl
 | Layer | Pattern |
 |-------|---------|
 | **UI** | Client-only React SPA (Vite) published to tenant CDN |
-| **Shell** | Platform WebApp loads CDN bundle; URL stays on `/app-model` |
+| **Shell** | Platform WebApp (`document_mode: stored_document`) loads the CDN bundle. Subpath GET redirects to `/app-model#/{route}` |
 | **Auth** | Regular platform users (`role: user`) via BFF login → WebApp JWT Bearer (`webapp_access`) |
 | **BFF** | ProcessFlow action router bound to the WebApp |
 | **Data** | DataPool schemas (`app_model_items`, `app_model_files`) |
@@ -65,7 +65,7 @@ See [docs/PLATFORM_SETUP.md](docs/PLATFORM_SETUP.md) for prerequisites.
 - [DataPool schema](docs/DATAPOOL_SCHEMA.md)
 - [Platform setup](docs/PLATFORM_SETUP.md)
 - [Sandbox compliance](docs/SANDBOX_COMPLIANCE.md)
-- [WebApp shell](backend/tenants/_template/WEBAPP.md)
+- [WebApp shell](backend/WEBAPP.md)
 
 ### ProcessFlow (backend steps)
 
